@@ -258,11 +258,16 @@ def flatten_stalls(stalls):
                 "spicy pedas" if spicy else ""
             ]).lower()
 
+            raw_distance = stall.get("distKm")
+            distance_available = raw_distance is not None
+
             items.append({
 
                 "stallId": stall.get("id"),
 
                 "stallTitle": stall_name,
+
+                "stallProfileImage": stall.get("profileImage", ""),
 
                 "stallStatus": stall.get(
                     "status",
@@ -273,9 +278,8 @@ def flatten_stalls(stalls):
                     stall.get("rating") or 0
                 ),
 
-                "distKm": float(
-                    stall.get("distKm") or 0
-                ),
+                "distKm": float(raw_distance) if distance_available else None,
+                "distanceAvailable": distance_available,
 
                 "itemId": item.get(
                     "id",
@@ -289,6 +293,8 @@ def flatten_stalls(stalls):
                 ),
 
                 "category": category,
+
+                "image": item.get("image", ""),
 
                 "spicy": spicy,
 
@@ -515,13 +521,13 @@ def passes_filters(item, filters):
 
     if max_distance is not None:
 
-        if item["distKm"] > float(max_distance):
+        if item["distKm"] is None or item["distKm"] > float(max_distance):
 
             return False
 
     elif filters.get("nearbyOnly"):
 
-        if item["distKm"] > 1:
+        if item["distKm"] is None or item["distKm"] > 1:
 
             return False
 
@@ -680,11 +686,11 @@ def calculate_context_score(
     # DISTANCE
     # --------------------------------------------------------
 
-    if item["distKm"] <= 0.5:
+    if item["distKm"] is not None and item["distKm"] <= 0.5:
 
         score += 0.20
 
-    elif item["distKm"] <= 1:
+    elif item["distKm"] is not None and item["distKm"] <= 1:
 
         score += 0.10
 
@@ -953,6 +959,12 @@ def recommend(
 
             "distance":
                 item["distKm"],
+
+            "image":
+                item.get("image", ""),
+
+            "stallProfileImage":
+                item.get("stallProfileImage", ""),
 
             "score":
                 round(
